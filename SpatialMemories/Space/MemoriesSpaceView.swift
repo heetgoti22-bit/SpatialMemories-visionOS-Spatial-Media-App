@@ -60,6 +60,8 @@ struct MemoriesSpaceView: View {
         }
         .onDisappear {
             stress?.stop()
+            // Without this the Lab would go on saying that it is measuring.
+            model.lab.stressRequest = nil
             controller.stop()
             model.isImmersiveSpaceOpen = false
             model.focusedEventID = nil
