@@ -1,5 +1,6 @@
+# coremltools 9.0 is tested up to torch 2.7.0; torch 2.16 no longer has the tracer it needs.
 coremltools==9.0
-torch
-transformers
-numpy
+torch==2.7.0
+transformers==4.53.3
+numpy==2.2.6  # newer versions reject a conversion coremltools relies on
 pillow

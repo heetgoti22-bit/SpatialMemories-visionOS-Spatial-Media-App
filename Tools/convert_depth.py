@@ -39,7 +39,20 @@ class DepthOnly(torch.nn.Module):
         return self.model(pixel_values=(image - self.mean) / self.std).predicted_depth
 
 
+def use_fixed_position_embeddings(model):
+    """Skip resizing the position embeddings while tracing.
+
+    They already fit a 518 x 518 input, so the resize changes nothing, but tracing
+    records it anyway and Core ML has no bicubic upsampling.
+    """
+    embeddings = model.backbone.embeddings
+    if embeddings.position_embeddings.shape[1] != (SIDE // 14) ** 2 + 1:
+        raise SystemExit("The model's position embeddings do not match the input size.")
+    embeddings.interpolate_pos_encoding = lambda tokens, height, width: embeddings.position_embeddings
+
+
 def convert(model, output):
+    use_fixed_position_embeddings(model)
     wrapped = DepthOnly(model).eval()
     example = torch.rand(1, 3, SIDE, SIDE)
     with torch.no_grad():
