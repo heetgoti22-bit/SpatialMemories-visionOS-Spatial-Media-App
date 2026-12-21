@@ -1,0 +1,9 @@
+.DS_Store
+.build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+.venv/
+# Large and reproducible: run Tools/convert_depth.py
+*.mlpackage
+*.mlmodelc
