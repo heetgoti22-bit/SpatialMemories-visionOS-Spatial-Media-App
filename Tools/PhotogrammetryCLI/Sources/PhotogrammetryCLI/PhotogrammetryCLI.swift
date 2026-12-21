@@ -20,6 +20,11 @@ struct PhotogrammetryCLI {
         init(_ message: String) { errorDescription = message }
     }
 
+    /// RealityKit does not mark the stream as Sendable, but only the listener ever reads it.
+    private struct SessionOutputs: @unchecked Sendable {
+        let stream: PhotogrammetrySession.Outputs
+    }
+
     private static func run(_ arguments: [String]) async throws {
         // Reduced suits a headset: fewer polygons and smaller textures.
         let details: [String: PhotogrammetrySession.Request.Detail] = [
@@ -42,9 +47,10 @@ struct PhotogrammetryCLI {
         let start = ContinuousClock.now
 
         // The listener starts before `process`, so no event is missed.
+        let outputs = SessionOutputs(stream: session.outputs)
         let listener = Task {
             var lastPercent = -1
-            for try await event in session.outputs {
+            for try await event in outputs.stream {
                 switch event {
                 case .requestProgress(_, let fraction):
                     let percent = Int(fraction * 100)
