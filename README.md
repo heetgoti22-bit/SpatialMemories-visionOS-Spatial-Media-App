@@ -6,7 +6,9 @@ and pins memories to real walls and tables.
 
 ## Status
 
-The code for every phase of the plan is written. It has not been run on a Vision Pro.
+The code for every phase of the plan is written, builds with Xcode 26.6 and runs in the visionOS simulator.
+It has not been run on a Vision Pro.
+On macOS, MemoryKit's 68 tests pass and cover 99.5% of its lines.
 No performance number has been measured and no user study has been run, so none is claimed here.
 See [docs/measurements.md](docs/measurements.md) and [docs/device-sessions.md](docs/device-sessions.md) for what is left.
 
@@ -39,6 +41,7 @@ To add a kind of memory, conform a type to `MemoryContent` and register it in `M
 ## Build it
 
 You need an Apple silicon Mac and Xcode 26 or later with the visionOS platform. The app runs on visionOS 2 or later.
+Xcode also needs the Metal Toolchain, a separate download: `xcodebuild -downloadComponent MetalToolchain`.
 
 1. Open `SpatialMemories.xcodeproj` and run the SpatialMemories scheme.
 2. Optional, for depth: create the Core ML model. It is not in Git because of its size.
