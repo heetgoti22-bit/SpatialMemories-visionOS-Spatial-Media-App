@@ -117,7 +117,7 @@ enum CardFactory {
             UIImage(systemName: "play.fill")?.withTintColor(.white)
                 .draw(in: CGRect(x: 44, y: 38, width: 48, height: 52))
         }
-        return image.cgImage.flatMap { try? TextureResource.generate(from: $0, options: .init(semantic: .color)) }
+        return image.cgImage.flatMap { try? TextureResource(image: $0, options: .init(semantic: .color)) }
     }()
 
     private static func makePlayBadge() -> Entity {
