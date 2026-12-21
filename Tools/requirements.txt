@@ -1,0 +1,5 @@
+coremltools==9.0
+torch
+transformers
+numpy
+pillow

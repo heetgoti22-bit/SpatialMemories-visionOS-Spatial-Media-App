@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: MemoryKit tests
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test with coverage
+        working-directory: MemoryKit
+        run: swift test --enable-code-coverage
+      - name: Report line coverage of MemoryKit
+        working-directory: MemoryKit
+        run: ../Tools/coverage.sh | tee -a "$GITHUB_STEP_SUMMARY"
+
+  app:
+    name: Build the visionOS app
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build
+        run: >
+          xcodebuild build
+          -project SpatialMemories.xcodeproj
+          -scheme SpatialMemories
+          -destination 'generic/platform=visionOS'
+          CODE_SIGNING_ALLOWED=NO
+      - name: Build the Object Capture tool
+        working-directory: Tools/PhotogrammetryCLI
+        run: swift build
