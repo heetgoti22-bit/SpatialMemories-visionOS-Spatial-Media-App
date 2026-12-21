@@ -81,8 +81,13 @@ final class EventClustererTests: XCTestCase {
     }
 
     func testNoPhotoIsLostOrDuplicated() {
-        let items = (0..<500).map { item("p\($0)", hours: Double(($0 * 7919) % 2000), at: $0 % 3 == 0 ? tahoe : nil) }
-        let vectors = Dictionary(uniqueKeysWithValues: items.map { ($0.id, [Float($0.date.timeIntervalSince1970 / 1e6)]) })
+        let items: [PhotoItem] = (0..<500).map { index in
+            let hours = Double((index * 7919) % 2000)
+            return item("p\(index)", hours: hours, at: index % 3 == 0 ? tahoe : nil)
+        }
+        let vectors: [String: [Float]] = Dictionary(uniqueKeysWithValues: items.map { photo in
+            (photo.id, [Float(photo.date.timeIntervalSince1970 / 1e6)])
+        })
         let result = clusterer.cluster(items, vectors: vectors).flatMap { $0 }
         XCTAssertEqual(result.count, 500)
         XCTAssertEqual(Set(result), Set(items))
