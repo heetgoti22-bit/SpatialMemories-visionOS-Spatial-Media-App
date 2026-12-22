@@ -7,3 +7,4 @@ xcuserdata/
 # Large and reproducible: run Tools/convert_depth.py
 *.mlpackage
 *.mlmodelc
+__pycache__/
