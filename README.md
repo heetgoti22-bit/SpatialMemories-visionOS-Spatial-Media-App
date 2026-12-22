@@ -161,3 +161,9 @@ to look up its place name. Settings can turn that off. See [PRIVACY.md](PRIVACY.
 
 Depth estimation uses [Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf)
 by Yang et al., under the Apache License 2.0.
+
+## License
+
+The code in this repository is released under the [MIT License](LICENSE).
+
+The Depth Anything V2 Small model is not part of this repository and is not covered by it. The model has its own license, the Apache License 2.0, which applies when you download and convert it with `Tools/convert_depth.py`.
