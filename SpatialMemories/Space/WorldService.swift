@@ -49,9 +49,14 @@ final class WorldService {
     }
 
     /// Where the user's head is, or a typical standing position when tracking is unavailable.
-    var viewer: SIMD3<Float> {
+    var viewer: SIMD3<Float> { head ?? [0, 1.4, 0] }
+
+    /// Metres above the floor, or `nil` until tracking has started.
+    var headHeight: Float? { head?.y }
+
+    private var head: SIMD3<Float>? {
         guard world.state == .running,
-              let device = world.queryDeviceAnchor(atTimestamp: CACurrentMediaTime()) else { return [0, 1.4, 0] }
+              let device = world.queryDeviceAnchor(atTimestamp: CACurrentMediaTime()), device.isTracked else { return nil }
         return device.originFromAnchorTransform.translation
     }
 

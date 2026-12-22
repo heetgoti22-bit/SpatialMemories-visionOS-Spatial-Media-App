@@ -6,7 +6,6 @@ struct ContentView: View {
     @Environment(\.openImmersiveSpace) private var openImmersiveSpace
     @Environment(\.dismissImmersiveSpace) private var dismissImmersiveSpace
     @Environment(\.openURL) private var openURL
-    @State private var filter = MediaFilter.all
     @State private var isShowingSettings = false
 
     var body: some View {
@@ -27,30 +26,27 @@ struct ContentView: View {
                         }
                         .disabled(model.events.isEmpty)
                     }
+                    ToolbarItemGroup(placement: .bottomOrnament) {
+                        if let progress = model.indexingProgress {
+                            ProgressView("Grouping your photos", value: progress).frame(width: 220)
+                        }
+                        ForEach(MediaFilter.allCases) { filter in
+                            Toggle(title(of: filter), isOn: Binding { model.filter == filter } set: { _ in model.filter = filter })
+                                .toggleStyle(.button)
+                        }
+                    }
                 }
-        }
-        .ornament(attachmentAnchor: .scene(.bottom)) {
-            VStack {
-                if let progress = model.indexingProgress {
-                    ProgressView("Grouping your photos", value: progress).frame(width: 260)
-                }
-                Picker("Show", selection: $filter) {
-                    Text("All").tag(MediaFilter.all)
-                    Text("Videos").tag(MediaFilter.videos)
-                    Text("Spatial").tag(MediaFilter.spatial)
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 320)
-            }
-            .padding()
-            .glassBackgroundEffect()
         }
         .sheet(isPresented: $isShowingSettings) { SettingsView() }
         .alert("Something went wrong", isPresented: Binding { model.errorMessage != nil } set: { _ in model.errorMessage = nil }) {
         } message: {
             Text(model.errorMessage ?? "")
         }
-        .task { await model.start() }
+        .onAppear {
+            model.isMainWindowOpen = true
+            model.start()
+        }
+        .onDisappear { model.isMainWindowOpen = false }
     }
 
     @ViewBuilder
@@ -69,21 +65,45 @@ struct ContentView: View {
                 }
             }
         case .ready:
-            let events = filter.apply(to: model.events)
+            let events = model.filter.apply(to: model.events)
             if events.isEmpty {
-                ContentUnavailableView(filter == .all ? "No photos yet" : "Nothing here", systemImage: "photo.stack",
-                                       description: Text(filter == .all ? "Photos you add to your library appear here."
-                                                         : "No items match this filter."))
+                emptyLibrary
             } else if model.usesUIKitGrid {
-                PhotoCollectionView(events: events) { id in Task { await enterSpace(eventID: id) } }
+                PhotoCollectionView(events: events) { event, photo in Task { await enterSpace(eventID: event, photoID: photo) } }
             } else {
-                GridView(events: events) { id in Task { await enterSpace(eventID: id) } }
+                GridView(events: events) { event, photo in Task { await enterSpace(eventID: event, photoID: photo) } }
             }
         }
     }
 
-    private func enterSpace(eventID: MemoryEvent.ID? = nil) async {
+    private var emptyLibrary: some View {
+        switch model.filter {
+        case .all:
+            ContentUnavailableView("No photos yet", systemImage: "photo.stack",
+                                   description: Text("Photos you add to your library appear here."))
+        case .videos:
+            ContentUnavailableView("No videos", systemImage: "video",
+                                   description: Text("Videos you add to your library appear here."))
+        case .spatial:
+            ContentUnavailableView("No spatial photos or videos", systemImage: "view.3d",
+                                   description: Text("Spatial photos and videos look 3D. You can take them with "
+                                                     + "Apple Vision Pro, or with iPhone 15 Pro and later."))
+        }
+    }
+
+    private func title(of filter: MediaFilter) -> String {
+        let count = model.events.reduce(0) { $0 + $1.items.count(where: filter.matches) }
+        return switch filter {
+        case .all: "All (\(count))"
+        case .videos: "Videos (\(count))"
+        case .spatial: "Spatial (\(count))"
+        }
+    }
+
+    /// Without a photo, the space shows the whole event. Without an event, it shows all of them.
+    private func enterSpace(eventID: MemoryEvent.ID? = nil, photoID: PhotoItem.ID? = nil) async {
         model.focusedEventID = eventID
+        model.requestedPhotoID = photoID
         guard !model.isImmersiveSpaceOpen else { return }
         switch await openImmersiveSpace(id: "memories") {
         case .opened: break // MemoriesSpaceView reports that it is open.

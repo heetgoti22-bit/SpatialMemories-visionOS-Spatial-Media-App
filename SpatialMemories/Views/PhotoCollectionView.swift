@@ -8,7 +8,7 @@ import UIKit
 /// It is off by default. Turn it on in Settings to compare it with the SwiftUI grid in Instruments.
 struct PhotoCollectionView: UIViewControllerRepresentable {
     let events: [MemoryEvent]
-    let openInSpace: (MemoryEvent.ID) -> Void
+    let openInSpace: (MemoryEvent.ID, PhotoItem.ID?) -> Void
 
     func makeUIViewController(context: Context) -> PhotoGridController { PhotoGridController() }
 
@@ -19,7 +19,7 @@ struct PhotoCollectionView: UIViewControllerRepresentable {
 }
 
 final class PhotoGridController: UICollectionViewController, UICollectionViewDataSourcePrefetching {
-    var openInSpace: ((MemoryEvent.ID) -> Void)?
+    var openInSpace: ((MemoryEvent.ID, PhotoItem.ID?) -> Void)?
 
     private static let cellSide: CGFloat = 140
     private static let targetSize = CGSize(width: PhotoLoader.thumbnailSide, height: PhotoLoader.thumbnailSide)
@@ -93,7 +93,7 @@ final class PhotoGridController: UICollectionViewController, UICollectionViewDat
 
     override func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         collectionView.deselectItem(at: indexPath, animated: true)
-        openInSpace?(events[indexPath.section].id)
+        openInSpace?(events[indexPath.section].id, dataSource.itemIdentifier(for: indexPath))
     }
 
     // PhotoKit only reuses preheated images when size, mode and options match the later request.

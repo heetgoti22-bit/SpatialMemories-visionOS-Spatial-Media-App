@@ -8,6 +8,8 @@ struct MemoriesSpaceView: View {
     @State private var stress: StressScene?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismissWindow) private var dismissWindow
 
     init(model: AppModel) {
         self.model = model
@@ -56,6 +58,7 @@ struct MemoriesSpaceView: View {
         .task { await controller.start() }
         .onAppear {
             model.isImmersiveSpaceOpen = true
+            dismissWindow(id: "main")
             controller.reduceMotion = reduceMotion
         }
         .onDisappear {
@@ -65,9 +68,12 @@ struct MemoriesSpaceView: View {
             controller.stop()
             model.isImmersiveSpaceOpen = false
             model.focusedEventID = nil
+            model.requestedPhotoID = nil
+            if !model.isMainWindowOpen { openWindow(id: "main") }
         }
         .onChange(of: model.events) { controller.sync() }
         .onChange(of: model.focusedEventID) { controller.sync() }
+        .onChange(of: model.requestedPhotoID) { controller.sync() }
         .onChange(of: model.layoutStyle) { controller.sync() }
         .onChange(of: model.objects.owners) { controller.showObjects() }
         .onChange(of: reduceMotion) { controller.reduceMotion = reduceMotion }

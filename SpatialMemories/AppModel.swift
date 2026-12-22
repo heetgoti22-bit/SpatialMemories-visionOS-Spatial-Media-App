@@ -19,8 +19,13 @@ final class AppModel {
     var errorMessage: String?
 
     var isImmersiveSpaceOpen = false
+    /// The browsing window hides while the space is open, so it never covers the memories.
+    var isMainWindowOpen = false
+    var filter = MediaFilter.all
     /// The event shown in the space; `nil` shows all events.
     var focusedEventID: MemoryEvent.ID?
+    /// A photo or video the space should open right away.
+    var requestedPhotoID: PhotoItem.ID?
 
     var layoutStyle = LayoutStyle(rawValue: UserDefaults.standard.string(forKey: "layoutStyle") ?? "") ?? .arc {
         didSet { UserDefaults.standard.set(layoutStyle.rawValue, forKey: "layoutStyle") }
@@ -40,6 +45,7 @@ final class AppModel {
 
     private let indexer = LibraryIndexer()
     private var changeObserver: LibraryChangeObserver?
+    private var startTask: Task<Void, Never>?
     private var isRefreshing = false
     private var needsAnotherRefresh = false
 
@@ -53,10 +59,18 @@ final class AppModel {
     }
 
     /// Asks for photo access, then loads the library and keeps it up to date.
-    func start() async {
+    ///
+    /// The work belongs to the app, not to a window, so closing the window does not stop it.
+    func start() {
+        guard startTask == nil else { return }
+        startTask = Task { await loadLibrary() }
+    }
+
+    private func loadLibrary() async {
         let status = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
         guard status == .authorized || status == .limited else {
             libraryState = .denied
+            startTask = nil // Asked again when the window next opens.
             return
         }
         isLimited = status == .limited

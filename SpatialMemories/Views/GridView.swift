@@ -5,7 +5,8 @@ import UniformTypeIdentifiers
 /// All photos, grouped by event.
 struct GridView: View {
     let events: [MemoryEvent]
-    let openInSpace: (MemoryEvent.ID) -> Void
+    /// The photo is `nil` when the whole event should open.
+    let openInSpace: (MemoryEvent.ID, PhotoItem.ID?) -> Void
 
     var body: some View {
         ScrollView {
@@ -13,12 +14,12 @@ struct GridView: View {
                 ForEach(events) { event in
                     Section {
                         ForEach(event.items) { item in
-                            Button { openInSpace(event.id) } label: { ThumbnailView(item: item) }
+                            Button { openInSpace(event.id, item.id) } label: { ThumbnailView(item: item) }
                                 .buttonStyle(.plain)
                                 .buttonBorderShape(.roundedRectangle(radius: 12))
                         }
                     } header: {
-                        EventHeader(event: event) { openInSpace(event.id) }
+                        EventHeader(event: event) { openInSpace(event.id, nil) }
                     }
                 }
             }
@@ -31,6 +32,7 @@ struct EventHeader: View {
     let event: MemoryEvent
     let openInSpace: () -> Void
     @Environment(AppModel.self) private var model
+    @State private var isExplaining = false
     @State private var isImporting = false
 
     var body: some View {
@@ -43,11 +45,17 @@ struct EventHeader: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             Spacer()
-            Button("Add 3D object", systemImage: "cube") { isImporting = true }
-                .labelStyle(.iconOnly)
+            Button("Add 3D scan", systemImage: "cube") { isExplaining = true }
             Button("Open in space", systemImage: "visionpro", action: openInSpace)
         }
         .padding(.top, 16)
+        .alert("Add a 3D scan", isPresented: $isExplaining) {
+            Button("Choose file") { isImporting = true }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Choose a 3D scan of an object from this event, saved as a USDZ file. "
+                 + "It then stands next to the photos when you open the event in space.")
+        }
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.usdz]) { result in
             do {
                 // A photo ID survives re-grouping, an event ID may not.

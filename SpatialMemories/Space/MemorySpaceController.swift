@@ -41,6 +41,8 @@ final class MemorySpaceController {
     @ObservationIgnored private var pinnedCards: [UUID: ModelEntity] = [:]
     @ObservationIgnored private var pins = PinStore.load(from: AppFiles.pins)
     @ObservationIgnored private var stackFront = 0
+    /// Everything is placed relative to this, so it suits sitting and standing.
+    @ObservationIgnored private var eyeHeight: Float = 1.4
     @ObservationIgnored private var shownList: String?
     @ObservationIgnored private var draggedCard: Entity?
     @ObservationIgnored private var dragOffset = SIMD3<Float>.zero
@@ -54,10 +56,9 @@ final class MemorySpaceController {
         self.model = model
         root.name = "memoriesRoot"
         for child in [cardsRoot, pinsRoot, objectsRoot, stage, controlsAnchor, wristAnchor] { root.addChild(child) }
-        stage.position = [0, 1.4, -0.95]
-        controlsAnchor.position = [0, 0.85, -0.9]
+        placeFurniture()
         // Tilted up towards the eyes, like a desk.
-        controlsAnchor.orientation = simd_quatf(angle: -.pi / 7, axis: [1, 0, 0])
+        controlsAnchor.orientation = simd_quatf(angle: -.pi / 9, axis: [1, 0, 0])
         wristAnchor.isEnabled = false
         videos.onStart = { [lab = model.lab] mode, milliseconds in
             lab.recordStart(milliseconds: milliseconds, mode: mode)
@@ -87,6 +88,26 @@ final class MemorySpaceController {
             try await world.start()
         } catch {
             message = "Pinning is unavailable. \(error.localizedDescription)"
+        }
+        await adjustToEyeHeight()
+    }
+
+    /// The open photo or video, and the controls just below it. Both stay within easy view.
+    private func placeFurniture() {
+        stage.position = [0, eyeHeight + 0.1, -0.95]
+        controlsAnchor.position = [0, eyeHeight - 0.36, -1]
+    }
+
+    /// Head tracking needs a moment to start, so this tries for up to two seconds.
+    private func adjustToEyeHeight() async {
+        for _ in 0..<20 {
+            if let height = world?.headHeight {
+                eyeHeight = min(max(height, 0.8), 2)
+                placeFurniture()
+                sync()
+                return
+            }
+            guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
         }
     }
 
@@ -147,13 +168,24 @@ final class MemorySpaceController {
         updateDetail(order: visible.map(\.key))
         // The cards step back while something is open in front of them.
         cardsRoot.isEnabled = !isItemOpen
+        if let photoID = model.requestedPhotoID {
+            model.requestedPhotoID = nil
+            open(photoID: photoID)
+        }
     }
 
     private func poses(count: Int) -> [CardPose?] {
         switch model.layoutStyle {
-        case .arc: ArcLayout().placements(count: count)
-        case .wall: WallLayout().placements(count: count, on: world?.mainWall ?? .virtualWall())
-        case .stack: StackLayout().placements(count: count, front: stackFront)
+        case .arc:
+            var arc = ArcLayout()
+            arc.height = eyeHeight
+            return arc.placements(count: count)
+        case .wall:
+            return WallLayout().placements(count: count, on: world?.mainWall ?? .virtualWall(height: eyeHeight))
+        case .stack:
+            var stack = StackLayout()
+            stack.height = eyeHeight - 0.05
+            return stack.placements(count: count, front: stackFront)
         }
     }
 
@@ -307,7 +339,7 @@ final class MemorySpaceController {
                     let object = try await registry.makeEntity(kind: .object, source: url.path, context: context)
                     guard !Task.isCancelled else { return }
                     CardFactory.setAccessibility(on: object, label: "3D object from \(event.title)")
-                    object.position = [0.55 + Float(index) * 0.3, 0.95, -0.7]
+                    object.position = [0.55 + Float(index) * 0.3, eyeHeight - 0.3, -0.8]
                     objectsRoot.addChild(object)
                 } catch {
                     guard !Task.isCancelled else { return }
