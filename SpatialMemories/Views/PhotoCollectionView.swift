@@ -22,7 +22,7 @@ final class PhotoGridController: UICollectionViewController, UICollectionViewDat
     var openInSpace: ((MemoryEvent.ID) -> Void)?
 
     private static let cellSide: CGFloat = 140
-    private static let targetSize = CGSize(width: cellSide * 2, height: cellSide * 2)
+    private static let targetSize = CGSize(width: PhotoLoader.thumbnailSide, height: PhotoLoader.thumbnailSide)
     private var events: [MemoryEvent] = []
     private var items: [PhotoItem.ID: PhotoItem] = [:]
     private var dataSource: UICollectionViewDiffableDataSource<MemoryEvent.ID, PhotoItem.ID>!

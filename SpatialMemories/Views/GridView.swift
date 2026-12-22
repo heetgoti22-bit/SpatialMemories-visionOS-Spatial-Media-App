@@ -89,7 +89,7 @@ struct ThumbnailView: View {
         .accessibilityLabel(item.spokenLabel)
         // Scrolling away cancels the request.
         .task(id: item.id) {
-            image = await PhotoLoader.image(id: item.id, side: side * 2)
+            image = await PhotoLoader.image(id: item.id, side: PhotoLoader.thumbnailSide)
         }
     }
 }

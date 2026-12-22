@@ -10,6 +10,10 @@ import UIKit
 enum PhotoLoader {
     static let manager = PHCachingImageManager()
 
+    /// The size to ask for when a small picture is enough. PhotoKit answers smaller requests
+    /// from stored thumbnails, and for some HEIC photos those are sideways or upside down.
+    static let thumbnailSide: CGFloat = 512
+
     static func asset(_ id: String) -> PHAsset? {
         PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject
     }
@@ -153,6 +157,13 @@ extension CGImage {
             : CGSize(width: size.width, height: size.width / aspect)
         let rect = CGRect(x: (size.width - target.width) / 2, y: (size.height - target.height) / 2,
                           width: target.width, height: target.height).integral
-        return cropping(to: rect) ?? self
+        // Drawn, because `cropping(to:)` can cut the wrong part out of a freshly decoded HEIC photo.
+        let space = colorSpace.flatMap { $0.model == .rgb && $0.supportsOutput ? $0 : nil } ?? CGColorSpace(name: CGColorSpace.sRGB)!
+        guard let context = CGContext(data: nil, width: Int(rect.width), height: Int(rect.height), bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: space,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return self }
+        // Core Graphics counts rows from the bottom.
+        context.draw(self, in: CGRect(x: -rect.minX, y: rect.maxY - size.height, width: size.width, height: size.height))
+        return context.makeImage() ?? self
     }
 }

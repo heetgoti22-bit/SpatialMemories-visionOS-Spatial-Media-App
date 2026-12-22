@@ -116,7 +116,7 @@ actor LibraryIndexer {
     }
 
     private static func embed(_ id: String) async -> Embedding {
-        guard let image = await PhotoLoader.image(id: id, side: 384) else { return .failed }
+        guard let image = await PhotoLoader.image(id: id, side: PhotoLoader.thumbnailSide) else { return .failed }
         let request = VNGenerateImageFeaturePrintRequest()
         // Vectors from different revisions cannot be compared, so the revision is fixed.
         request.revision = VNGenerateImageFeaturePrintRequestRevision2
