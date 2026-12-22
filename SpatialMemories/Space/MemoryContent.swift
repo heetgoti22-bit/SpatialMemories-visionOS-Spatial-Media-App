@@ -110,9 +110,8 @@ struct VideoContent: MemoryContent {
         // The video's own still covers the wait until the first frame.
         if let still = await PhotoLoader.image(id: source, side: 1024, mode: .aspectFit),
            let texture = try? await TextureResource(image: still, options: .init(semantic: .color)) {
-            let width = VideoStage.screenWidth
-            let height = width * Float(still.height) / Float(still.width)
-            let poster = ModelEntity(mesh: .generatePlane(width: width, height: height),
+            let size = VideoStage.screenSize(for: SIMD2(Float(still.width), Float(still.height)))
+            let poster = ModelEntity(mesh: .generatePlane(width: size.x, height: size.y),
                                      materials: [CardFactory.photoMaterial(texture)])
             poster.position.z = -0.005
             entity.addChild(poster)

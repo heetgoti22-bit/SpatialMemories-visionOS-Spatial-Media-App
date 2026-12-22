@@ -27,8 +27,14 @@ final class VideoStage {
     /// Called with the time from tap to playing.
     @ObservationIgnored var onStart: ((StartTimeLog.Mode, Double) -> Void)?
 
-    /// Metres. The height follows from the video's shape.
-    static let screenWidth: Float = 0.9
+    /// Metres. The screen is as large as fits in this; its shape follows from the video.
+    /// Without the height limit a portrait video would be taller than the view.
+    private static let maxScreen = SIMD2<Float>(0.9, 0.7)
+
+    /// How large to show a video of this size, in any unit.
+    static func screenSize(for video: SIMD2<Float>) -> SIMD2<Float> {
+        video * (maxScreen / video).min()
+    }
 
     @ObservationIgnored private let pool = PlayerPool<AVPlayer>(capacity: 3) { player in
         player.pause()
@@ -192,11 +198,11 @@ final class VideoStage {
         }
     }
 
-    /// Scales the screen to a fixed width once RealityKit knows how big the video is.
+    /// Scales the screen to its size in the space once RealityKit knows how big the video is.
     private func fit(_ entity: Entity) async {
         for _ in 0..<40 {
-            if let width = entity.components[VideoPlayerComponent.self]?.playerScreenSize.x, width > 0 {
-                entity.scale = SIMD3(repeating: Self.screenWidth / width)
+            if let size = entity.components[VideoPlayerComponent.self]?.playerScreenSize, size.min() > 0 {
+                entity.scale = SIMD3(repeating: Self.screenSize(for: size).x / size.x)
                 return
             }
             try? await Task.sleep(for: .milliseconds(25))
