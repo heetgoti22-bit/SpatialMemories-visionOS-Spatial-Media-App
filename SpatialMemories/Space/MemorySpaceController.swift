@@ -24,6 +24,7 @@ final class MemorySpaceController {
     private(set) var isVideoOpen = false
     var message: String?
     let videos = VideoStage()
+    let vantage = VantageStage()
 
     @ObservationIgnored let root = Entity()
     @ObservationIgnored let controlsAnchor = Entity()
@@ -55,7 +56,7 @@ final class MemorySpaceController {
     init(model: AppModel) {
         self.model = model
         root.name = "memoriesRoot"
-        for child in [cardsRoot, pinsRoot, objectsRoot, stage, controlsAnchor, wristAnchor] { root.addChild(child) }
+        for child in [cardsRoot, pinsRoot, objectsRoot, stage, vantage.root, controlsAnchor, wristAnchor] { root.addChild(child) }
         placeFurniture()
         // Tilted up towards the eyes, like a desk.
         controlsAnchor.orientation = simd_quatf(angle: -.pi / 9, axis: [1, 0, 0])
@@ -104,6 +105,7 @@ final class MemorySpaceController {
             if let height = world?.headHeight {
                 eyeHeight = min(max(height, 0.8), 2)
                 placeFurniture()
+                vantage.setEyeHeight(eyeHeight)
                 sync()
                 return
             }
@@ -112,6 +114,7 @@ final class MemorySpaceController {
     }
 
     func stop() {
+        leaveSpot()
         openTask?.cancel()
         preloadTask?.cancel()
         objectsTask?.cancel()
@@ -147,6 +150,7 @@ final class MemorySpaceController {
         if isNewList {
             shownList = list
             stackFront = 0
+            leaveSpot()
             closeItem()
             preloadVideos()
             showObjects()
@@ -166,12 +170,39 @@ final class MemorySpaceController {
             place(entry, at: Transform(pose))
         }
         updateDetail(order: visible.map(\.key))
-        // The cards step back while something is open in front of them.
-        cardsRoot.isEnabled = !isItemOpen
+        updateVisibility()
         if let photoID = model.requestedPhotoID {
             model.requestedPhotoID = nil
             open(photoID: photoID)
         }
+        if model.isStandingRequested, model.isImmersiveSpaceOpen {
+            model.isStandingRequested = false
+            standInSpot()
+        }
+    }
+
+    /// The cards step back while something is open in front of them, and everything does inside a spot.
+    private func updateVisibility() {
+        cardsRoot.isEnabled = !isItemOpen && !vantage.isOpen
+        for entity in [pinsRoot, objectsRoot] { entity.isEnabled = !vantage.isOpen }
+    }
+
+    // MARK: Standing where the photos were taken
+
+    func standInSpot() {
+        guard let id = model.focusedEventID, let spots = model.spots[id] else { return }
+        closeItem()
+        vantage.reduceMotion = reduceMotion
+        vantage.open(spots, eyeHeight: eyeHeight)
+        model.isStanding = true
+        updateVisibility()
+    }
+
+    func leaveSpot() {
+        guard vantage.isOpen else { return }
+        vantage.close()
+        model.isStanding = false
+        updateVisibility()
     }
 
     private func poses(count: Int) -> [CardPose?] {
@@ -247,6 +278,10 @@ final class MemorySpaceController {
     // MARK: Opening memories
 
     func activate(_ entity: Entity) {
+        if entity.components.has(ShotComponent.self) {
+            vantage.toggleSelection(of: entity)
+            return
+        }
         guard let card = entity.components[CardComponent.self] else { return }
         switch card.role {
         case .event:
@@ -287,7 +322,7 @@ final class MemorySpaceController {
         closeItem()
         isItemOpen = true
         isVideoOpen = item.isVideo
-        cardsRoot.isEnabled = false
+        updateVisibility()
         let context = MemoryContext(depth: model.depth, videos: videos, lab: model.lab)
         openTask = Task {
             do {
@@ -314,7 +349,7 @@ final class MemorySpaceController {
         for entity in Array(stage.children) { entity.fadeOutAndRemove() }
         isItemOpen = false
         isVideoOpen = false
-        cardsRoot.isEnabled = true
+        updateVisibility()
     }
 
     /// The first two videos of the open event are ready before anyone taps them.
@@ -353,6 +388,8 @@ final class MemorySpaceController {
 
     /// Both points are in the space of the entity's parent.
     func drag(_ entity: Entity, from start: SIMD3<Float>, to current: SIMD3<Float>) {
+        // Photos in a spot hang where they were taken.
+        guard !entity.components.has(ShotComponent.self) else { return }
         if draggedCard !== entity {
             draggedCard = entity
             dragOffset = entity.position - start

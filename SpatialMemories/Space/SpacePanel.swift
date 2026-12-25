@@ -17,14 +17,22 @@ struct SpacePanel: View {
                         .labelStyle(.iconOnly)
                 }
             }
+            if controller.vantage.isOpen { VantagePanel(vantage: controller.vantage) }
             if controller.isVideoOpen { PlayerControlsView(videos: controller.videos) }
             HStack(spacing: 12) {
-                if controller.isItemOpen {
+                if controller.vantage.isOpen {
+                    Button("Back to the event", systemImage: "chevron.backward") { controller.leaveSpot() }
+                } else if controller.isItemOpen {
                     Button("Close", systemImage: "chevron.backward") { controller.closeItem() }
                 } else {
                     if let event = model.event(id: model.focusedEventID) {
                         Button("All events", systemImage: "chevron.backward") { controller.showAllEvents() }
                         Text(event.title).font(.headline).lineLimit(1)
+                        if model.spots[event.id] != nil {
+                            Button("Stand there again", systemImage: "figure.stand") { controller.standInSpot() }
+                                .tint(.orange)
+                                .buttonStyle(.borderedProminent)
+                        }
                     }
                     if model.layoutStyle == .stack {
                         Button("Previous memory", systemImage: "arrow.left") { controller.flipStack(by: -1) }

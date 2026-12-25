@@ -71,7 +71,11 @@ struct ContentView: View {
             } else if model.usesUIKitGrid {
                 PhotoCollectionView(events: events) { event, photo in Task { await enterSpace(eventID: event, photoID: photo) } }
             } else {
-                GridView(events: events) { event, photo in Task { await enterSpace(eventID: event, photoID: photo) } }
+                GridView(events: events) { event, photo in
+                    Task { await enterSpace(eventID: event, photoID: photo) }
+                } standInside: { event in
+                    Task { await enterSpace(eventID: event, isStanding: true) }
+                }
             }
         }
     }
@@ -101,9 +105,11 @@ struct ContentView: View {
     }
 
     /// Without a photo, the space shows the whole event. Without an event, it shows all of them.
-    private func enterSpace(eventID: MemoryEvent.ID? = nil, photoID: PhotoItem.ID? = nil) async {
+    private func enterSpace(eventID: MemoryEvent.ID? = nil, photoID: PhotoItem.ID? = nil,
+                            isStanding: Bool = false) async {
         model.focusedEventID = eventID
         model.requestedPhotoID = photoID
+        model.isStandingRequested = isStanding
         guard !model.isImmersiveSpaceOpen else { return }
         switch await openImmersiveSpace(id: "memories") {
         case .opened: break // MemoriesSpaceView reports that it is open.

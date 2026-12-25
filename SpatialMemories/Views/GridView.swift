@@ -7,6 +7,7 @@ struct GridView: View {
     let events: [MemoryEvent]
     /// The photo is `nil` when the whole event should open.
     let openInSpace: (MemoryEvent.ID, PhotoItem.ID?) -> Void
+    let standInside: (MemoryEvent.ID) -> Void
 
     var body: some View {
         ScrollView {
@@ -19,7 +20,7 @@ struct GridView: View {
                                 .buttonBorderShape(.roundedRectangle(radius: 12))
                         }
                     } header: {
-                        EventHeader(event: event) { openInSpace(event.id, nil) }
+                        EventHeader(event: event) { openInSpace(event.id, nil) } standInside: { standInside(event.id) }
                     }
                 }
             }
@@ -31,6 +32,7 @@ struct GridView: View {
 struct EventHeader: View {
     let event: MemoryEvent
     let openInSpace: () -> Void
+    let standInside: () -> Void
     @Environment(AppModel.self) private var model
     @State private var isExplaining = false
     @State private var isImporting = false
@@ -45,6 +47,11 @@ struct EventHeader: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             Spacer()
+            if model.spots[event.id] != nil {
+                Button("Stand there again", systemImage: "figure.stand", action: standInside)
+                    .tint(.orange)
+                    .buttonStyle(.borderedProminent)
+            }
             Button("Add 3D scan", systemImage: "cube") { isExplaining = true }
             Button("Open in space", systemImage: "visionpro", action: openInSpace)
         }

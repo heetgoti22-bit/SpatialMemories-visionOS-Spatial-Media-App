@@ -51,12 +51,15 @@ enum PhotoLoader {
         return image?.uprightCGImage
     }
 
-    static func imageData(id: String) async -> Data? {
+    /// The original file. Without `allowsDownload`, photos that are only in iCloud return `nil`.
+    static func imageData(id: String, allowsDownload: Bool = true) async -> Data? {
         guard let asset = asset(id) else { return nil }
+        let options = thumbnailOptions()
+        options.isNetworkAccessAllowed = allowsDownload
         let request = PendingRequest<Data>()
         return await withCheckedContinuation { continuation in
             request.start(continuation)
-            manager.requestImageDataAndOrientation(for: asset, options: thumbnailOptions()) { @Sendable data, _, _, _ in
+            manager.requestImageDataAndOrientation(for: asset, options: options) { @Sendable data, _, _, _ in
                 request.finish(data)
             }
         }

@@ -10,6 +10,7 @@
 		A10000000000000000000021 /* MemoryCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000031 /* MemoryCore */; };
 		A10000000000000000000022 /* PlaybackKit in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000032 /* PlaybackKit */; };
 		A10000000000000000000023 /* LayoutKit in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000033 /* LayoutKit */; };
+		A10000000000000000000024 /* VantageKit in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000034 /* VantageKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -29,6 +30,7 @@
 				A10000000000000000000021 /* MemoryCore in Frameworks */,
 				A10000000000000000000022 /* PlaybackKit in Frameworks */,
 				A10000000000000000000023 /* LayoutKit in Frameworks */,
+				A10000000000000000000024 /* VantageKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -75,6 +77,7 @@
 				A10000000000000000000031 /* MemoryCore */,
 				A10000000000000000000032 /* PlaybackKit */,
 				A10000000000000000000033 /* LayoutKit */,
+				A10000000000000000000034 /* VantageKit */,
 			);
 			productName = SpatialMemories;
 			productReference = A10000000000000000000004 /* SpatialMemories.app */;
@@ -257,6 +260,10 @@
 		A10000000000000000000033 /* LayoutKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = LayoutKit;
+		};
+		A10000000000000000000034 /* VantageKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = VantageKit;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

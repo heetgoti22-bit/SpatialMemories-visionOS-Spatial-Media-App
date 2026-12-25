@@ -2,6 +2,7 @@ import LayoutKit
 import MemoryCore
 import Observation
 import Photos
+import VantageKit
 
 @MainActor
 @Observable
@@ -14,6 +15,8 @@ final class AppModel {
     /// The user shared only some photos.
     private(set) var isLimited = false
     private(set) var events: [MemoryEvent] = []
+    /// Places the user can stand in again, for the events that have any.
+    private(set) var spots: [MemoryEvent.ID: [Spot]] = [:]
     /// 0 to 1 while photos are being indexed, otherwise `nil`.
     private(set) var indexingProgress: Double?
     var errorMessage: String?
@@ -26,6 +29,10 @@ final class AppModel {
     var focusedEventID: MemoryEvent.ID?
     /// A photo or video the space should open right away.
     var requestedPhotoID: PhotoItem.ID?
+    /// The space should go straight to the event's first spot.
+    var isStandingRequested = false
+    /// The space replaces the room with a place from the photos.
+    var isStanding = false
 
     var layoutStyle = LayoutStyle(rawValue: UserDefaults.standard.string(forKey: "layoutStyle") ?? "") ?? .arc {
         didSet { UserDefaults.standard.set(layoutStyle.rawValue, forKey: "layoutStyle") }
@@ -44,6 +51,7 @@ final class AppModel {
     let lab = LabModel()
 
     private let indexer = LibraryIndexer()
+    private let spotIndexer = SpotIndexer()
     private var changeObserver: LibraryChangeObserver?
     private var startTask: Task<Void, Never>?
     private var isRefreshing = false
@@ -110,6 +118,7 @@ final class AppModel {
                 errorMessage = "The photo index could not be saved. \(error.localizedDescription)"
             }
             indexingProgress = nil
+            spots = await spotIndexer.spots(in: events)
             if usesPlaceNames { await indexer.lookUpPlaces { [weak self] in await self?.show($0) } }
         } while needsAnotherRefresh
     }

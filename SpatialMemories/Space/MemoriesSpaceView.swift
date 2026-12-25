@@ -69,11 +69,14 @@ struct MemoriesSpaceView: View {
             model.isImmersiveSpaceOpen = false
             model.focusedEventID = nil
             model.requestedPhotoID = nil
+            model.isStandingRequested = false
+            model.isStanding = false
             if !model.isMainWindowOpen { openWindow(id: "main") }
         }
         .onChange(of: model.events) { controller.sync() }
         .onChange(of: model.focusedEventID) { controller.sync() }
         .onChange(of: model.requestedPhotoID) { controller.sync() }
+        .onChange(of: model.isStandingRequested) { controller.sync() }
         .onChange(of: model.layoutStyle) { controller.sync() }
         .onChange(of: model.objects.owners) { controller.showObjects() }
         .onChange(of: reduceMotion) { controller.reduceMotion = reduceMotion }

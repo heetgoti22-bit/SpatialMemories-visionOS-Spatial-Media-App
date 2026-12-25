@@ -53,7 +53,7 @@ struct Photo {
             // The pixels are already upright, as in an exported photo.
             kCGImagePropertyOrientation: 1,
             kCGImagePropertyExifDictionary: [
-                kCGImagePropertyExifFocalLenIn35mmFilm: focalLength35mm,
+                kCGImagePropertyExifFocalLenIn35mmFilm: Int(focalLength35mm), // A whole number, or it is dropped.
                 kCGImagePropertyExifDateTimeOriginal: day.string(from: date),
                 kCGImagePropertyExifDateTimeDigitized: day.string(from: date),
                 kCGImagePropertyExifOffsetTimeOriginal: zone,

@@ -5,6 +5,7 @@ enum AppFiles {
     /// Private data that can be rebuilt or that only the app needs.
     static let support = directory(.applicationSupportDirectory)
     static let embeddings = support.appending(path: "embeddings.bin")
+    static let cameraTags = support.appending(path: "cameraTags.json")
     static let places = support.appending(path: "places.json")
     static let pins = support.appending(path: "pins.json")
     static let objects = support.appending(path: "Objects", directoryHint: .isDirectory)

@@ -7,6 +7,7 @@ struct SpatialMemoriesApp: App {
     init() {
         CardComponent.registerComponent()
         CardLODComponent.registerComponent()
+        ShotComponent.registerComponent()
         CardLODSystem.registerSystem()
     }
 
@@ -26,6 +27,6 @@ struct SpatialMemoriesApp: App {
             MemoriesSpaceView(model: model)
                 .environment(model)
         }
-        .immersionStyle(selection: .constant(.mixed), in: .mixed)
+        .immersionStyle(selection: .constant(model.isStanding ? .full : .mixed), in: .mixed, .full)
     }
 }

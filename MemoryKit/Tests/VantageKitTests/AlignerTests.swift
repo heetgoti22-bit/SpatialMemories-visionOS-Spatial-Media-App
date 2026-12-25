@@ -127,6 +127,18 @@ struct SurroundingsTests {
         #expect(map.pixels.allSatisfy { $0.x + $0.z > 0.5 })
     }
 
+    @Test func theGroundDoesNotBleedIntoTheSky() {
+        // Blue above the horizon and green below.
+        let picture = Picture(width: 8, height: 6, pixels: (0..<48).map { $0 < 24 ? SIMD4(0, 0, 1, 1) : SIMD4(0, 1, 0, 1) })
+        let pose = ViewPose(heading: 0)
+        let view = Aligner.View(tag: CameraTag(pose: pose, fieldOfView: wide, hasGravity: true), picture: picture)
+        let map = Surroundings.map(of: [view], poses: [pose], gains: [.one], width: 128)
+        for u in [0.02, 0.5, 0.98] {
+            #expect(map.colour(u: u, v: 0.05).z > 0.95)
+            #expect(map.colour(u: u, v: 0.95).y > 0.95)
+        }
+    }
+
     @Test func noPhotosGiveADarkRoom() {
         let map = Surroundings.map(of: [], poses: [], gains: [], width: 16)
         #expect(map.pixels.allSatisfy { $0.x < 0.2 })

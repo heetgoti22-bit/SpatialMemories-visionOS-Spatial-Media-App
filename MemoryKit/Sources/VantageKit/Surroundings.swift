@@ -37,27 +37,42 @@ public enum Surroundings {
     }
 
     /// Averages the known pixels into ever smaller maps, then fills the holes from the smaller ones.
+    ///
+    /// The smallest maps stay divided into bands of equal height above the horizon. Otherwise the ground would
+    /// bleed into the sky.
     private static func fill(_ pixels: [SIMD4<Float>], width: Int, height: Int) -> [SIMD4<Float>] {
         guard pixels.contains(where: { $0.w == 0 }) else { return pixels }
-        guard width > 1, height > 1 else { return pixels.map { _ in SIMD4(0.1, 0.1, 0.12, 1) } }
-        let w = width / 2, h = height / 2
+        guard width > 1 else { return fillBands(pixels) }
+        let stepY = height > 16 ? 2 : 1, w = width / 2, h = height / stepY
         var smaller = [SIMD4<Float>](repeating: .zero, count: w * h)
         for y in 0..<h {
             for x in 0..<w {
                 var sum = SIMD4<Float>.zero
-                for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] { sum += pixels[(y * 2 + dy) * width + x * 2 + dx] }
+                for dy in 0..<stepY {
+                    let left = (y * stepY + dy) * width + x * 2
+                    sum += pixels[left]
+                    sum += pixels[left + 1]
+                }
                 smaller[y * w + x] = sum.w > 0 ? sum / sum.w : .zero
             }
         }
         smaller = fill(smaller, width: w, height: h)
         return pixels.indices.map { i in
             guard pixels[i].w == 0 else { return pixels[i] }
-            let x = (Float(i % width) + 0.5) / 2 - 0.5, y = (Float(i / width) + 0.5) / 2 - 0.5
+            let x = (Float(i % width) + 0.5) / 2 - 0.5, y = (Float(i / width) + 0.5) / Float(stepY) - 0.5
             let x0 = Int(x.rounded(.down)), y0 = Int(y.rounded(.down)), fx = x - Float(x0), fy = y - Float(y0)
             // The left and right edges of the map meet behind the viewer.
             func at(_ x: Int, _ y: Int) -> SIMD4<Float> { smaller[min(max(y, 0), h - 1) * w + (x + w) % w] }
             return (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy)
                 + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy
+        }
+    }
+
+    /// One colour for each band. An empty band takes the nearest one that has a colour.
+    private static func fillBands(_ bands: [SIMD4<Float>]) -> [SIMD4<Float>] {
+        let known = bands.indices.filter { bands[$0].w > 0 }
+        return bands.indices.map { band in
+            known.min { abs($0 - band) < abs($1 - band) }.map { bands[$0] } ?? SIMD4(0.1, 0.1, 0.12, 1)
         }
     }
 
