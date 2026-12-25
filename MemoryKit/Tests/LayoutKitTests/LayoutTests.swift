@@ -16,6 +16,12 @@ private func assertValidAxes(_ pose: CardPose, file: StaticString = #filePath, l
 final class ArcLayoutTests: XCTestCase {
     private let layout = ArcLayout()
 
+    func testAFewCardsStayInFrontOfTheUser() {
+        let angles = layout.placements(count: 2).map { atan2($0.position.x, -$0.position.z) * 180 / .pi }
+        XCTAssertEqual(angles[0], -10, accuracy: 0.01)
+        XCTAssertEqual(angles[1], 10, accuracy: 0.01)
+    }
+
     func testCount() {
         for count in [0, 1, 2, 8, 9, 16, 40] { XCTAssertEqual(layout.placements(count: count).count, count) }
         XCTAssertTrue(layout.placements(count: -1).isEmpty)

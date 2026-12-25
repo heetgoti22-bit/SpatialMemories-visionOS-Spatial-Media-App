@@ -38,7 +38,7 @@ struct Evaluation {
             let result = await Aligner().align(views)
             let time = (ContinuousClock.now - started) / .seconds(1)
 
-            let old = neighbourErrors(views.map(\.tag.pose), truths, views), new = neighbourErrors(result.poses, truths, views)
+            let old = Self.neighbourErrors(views.map(\.tag.pose), truths, views), new = Self.neighbourErrors(result.poses, truths, views)
             // The compass bias is shared, so it cannot be seen in the photos. Position in the scene is judged without it.
             let turns = zip(result.poses, truths).map { Angle.wrapped($0.heading - $1.heading) }
             let common = median(turns)
@@ -67,15 +67,15 @@ struct Evaluation {
     }
 
     /// How wrong the turn between two photos is, for every pair that really overlaps.
-    private func neighbourErrors(_ poses: [ViewPose], _ truths: [ViewPose], _ views: [Aligner.View]) -> [Double] {
+    static func neighbourErrors(_ poses: [ViewPose], _ truths: [ViewPose], _ views: [Aligner.View]) -> [Double] {
         var errors: [Double] = []
         for i in poses.indices {
             for j in poses.indices where j > i {
                 let reach = (views[i].tag.fieldOfView.horizontal + views[j].tag.fieldOfView.horizontal) / 2
                 guard truths[i].angle(to: truths[j]) < 0.7 * reach else { continue }
-                let heading = Angle.wrapped(poses[j].heading - poses[i].heading - truths[j].heading + truths[i].heading)
-                let pitch = poses[j].pitch - poses[i].pitch - truths[j].pitch + truths[i].pitch
-                errors.append(hypot(heading, pitch).degrees)
+                // The whole turn from one photo to the other, so a tilted photo counts as well.
+                let found = poses[i].rotation.inverse * poses[j].rotation, right = truths[i].rotation.inverse * truths[j].rotation
+                errors.append(2 * acos(min(abs((right.inverse * found).real), 1)) * 180 / .pi)
             }
         }
         return errors

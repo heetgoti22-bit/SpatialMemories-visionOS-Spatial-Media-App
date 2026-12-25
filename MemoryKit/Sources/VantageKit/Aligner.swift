@@ -35,7 +35,11 @@ public struct Aligner: Sendable {
     /// 1 is a perfect match. Unrelated photos stay well below this.
     public var minScore: Float = 0.5
 
-    public init() {}
+    /// How often every photo is fitted to its neighbours again after all have settled, unless they stop moving sooner.
+    /// 0 when only the matches matter.
+    public var polishRounds: Int
+
+    public init(polishRounds: Int = 20) { self.polishRounds = polishRounds }
 
     private struct Match {
         let from: Int, to: Int
@@ -89,6 +93,7 @@ public struct Aligner: Sendable {
 
         var matched = [Bool](repeating: false, count: views.count)
         for match in kept { matched[match.from] = true; matched[match.to] = true }
+        poses = polished(poses, views: views, details: details, matches: kept)
         return Result(poses: poses, gains: gains(views, poses: poses, matches: kept), links: kept.count, matched: matched)
     }
 
@@ -153,6 +158,51 @@ public struct Aligner: Sendable {
         }
         guard let best = chosen.max(by: { $0.score < $1.score }), best.score >= minScore else { return nil }
         return best
+    }
+
+    /// Settles each photo against all its neighbours at once, now also turning it around its own middle.
+    ///
+    /// Gravity is good to about half a degree, which is still enough to show the edge of a photo twice.
+    private func polished(_ start: [ViewPose], views: [View], details: [[DetailMap]], matches: [Match]) -> [ViewPose] {
+        var poses = start
+        var neighbours = [[Int]](repeating: [], count: views.count)
+        for match in matches { neighbours[match.from].append(match.to); neighbours[match.to].append(match.from) }
+        let steps: [(Double, Double, Double)] = [(1, 0, 0), (0, 1, 0), (0, 0, 1)]
+        for round in 0..<polishRounds {
+            let last = poses
+            for i in views.indices where !neighbours[i].isEmpty {
+                if Task.isCancelled { return start }
+                let comparisons = neighbours[i].map { j in
+                    Comparison(from: details[j][0], fromPose: poses[j], fromView: views[j].tag.fieldOfView,
+                               to: details[i][0], toView: views[i].tag.fieldOfView, stride: 3)
+                }
+                func score(_ pose: ViewPose) -> Float {
+                    // Pictures alone cannot tell when the whole place leans. Gravity can.
+                    let measured = views[i].tag.pose, isMeasured = views[i].tag.hasGravity
+                    let roll = (pose.roll - measured.roll).degrees, pitch = isMeasured ? (pose.pitch - measured.pitch).degrees : 0
+                    return comparisons.reduce(0) { $0 + $1.score(pose) } / Float(comparisons.count) - Float((isMeasured ? 0.004 : 0.001) * (roll * roll + pitch * pitch))
+                }
+                var best = poses[i], bestScore = score(best), reach = (round == 0 ? 0.4 : 0.1).radians
+                while reach > 0.01.radians {
+                    var moved = false
+                    for step in steps {
+                        for sign in [-1.0, 1] {
+                            var pose = best
+                            pose.heading += sign * reach * step.0
+                            pose.pitch += sign * reach * step.1
+                            pose.roll += sign * reach * step.2
+                            let value = score(pose)
+                            if value > bestScore { (best, bestScore, moved) = (pose, value, true) }
+                        }
+                    }
+                    if !moved { reach /= 2 }
+                }
+                poses[i] = best
+            }
+            if zip(poses, last).allSatisfy({ $0.angle(to: $1) < 0.02.radians && abs($0.roll - $1.roll) < 0.02.radians }) { break }
+        }
+        for i in poses.indices { poses[i].heading = Angle.wrapped(poses[i].heading) }
+        return poses
     }
 
     /// Samples one photo on a grid and looks the same directions up in the other.

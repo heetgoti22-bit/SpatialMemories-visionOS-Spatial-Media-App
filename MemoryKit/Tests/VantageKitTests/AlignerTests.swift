@@ -54,8 +54,8 @@ struct AlignerTests {
 
     private func worstNeighbourError(_ poses: [ViewPose]) -> Double {
         (1..<poses.count).map { i in
-            let heading = Angle.wrapped(poses[i].heading - poses[i - 1].heading - truths[i].heading + truths[i - 1].heading)
-            return hypot(heading, poses[i].pitch - poses[i - 1].pitch - truths[i].pitch + truths[i - 1].pitch).degrees
+            let found = poses[i - 1].rotation.inverse * poses[i].rotation, right = truths[i - 1].rotation.inverse * truths[i].rotation
+            return (2 * acos(min(abs((right.inverse * found).real), 1))).degrees
         }.max()!
     }
 
@@ -156,5 +156,35 @@ struct PictureTests {
         #expect(picture.width == 100 && picture.height == 50)
         #expect(picture.colour(u: 0.5, v: 0.1).x > 0.95)
         #expect(picture.colour(u: 0.5, v: 0.9).x < 0.05)
+    }
+}
+
+struct PolishTests {
+    @Test func straightensTiltedPhotos() async {
+        let world = World(seed: 9)
+        let truths = [0.0, 25, 50, 75].map { ViewPose(heading: $0.radians, pitch: 0.03) }
+        let views = zip(truths, [0.0, 1.5, -1.5, 1]).map { truth, roll in
+            var reading = truth
+            reading.roll += roll.radians
+            return Aligner.View(tag: CameraTag(pose: reading, fieldOfView: wide, hasGravity: true), picture: world.picture(truth, wide))
+        }
+        func worst(_ poses: [ViewPose]) -> Double {
+            (1..<poses.count).map { i in
+                let found = poses[i - 1].rotation.inverse * poses[i].rotation, right = truths[i - 1].rotation.inverse * truths[i].rotation
+                return (2 * acos(min(abs((right.inverse * found).real), 1))).degrees
+            }.max()!
+        }
+        #expect(worst(await Aligner(polishRounds: 0).align(views).poses) > 2)
+        let poses = await Aligner().align(views).poses
+        #expect(worst(poses) < 0.5)
+        // The place as a whole stays as level as gravity said.
+        #expect(poses.allSatisfy { abs($0.roll.degrees) < 1 && abs($0.pitch.degrees - truths[0].pitch.degrees) < 1 })
+    }
+
+    @Test func readsTimeZoneOffsets() {
+        #expect(CameraTag.seconds(fromOffset: "+02:00") == 7200)
+        #expect(CameraTag.seconds(fromOffset: "-03:30") == -12600)
+        #expect(CameraTag.seconds(fromOffset: "-00:30") == -1800)
+        #expect(CameraTag.seconds(fromOffset: "UTC") == nil)
     }
 }

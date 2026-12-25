@@ -46,7 +46,7 @@ struct VantagePanel: View {
 
     private var title: String {
         guard let shot = vantage.currentShot else { return "Going back" }
-        let time = shot.date.formatted(date: .omitted, time: .shortened)
+        let time = shot.localTime
         let place = vantage.spots.count > 1 ? "Spot \(vantage.spotIndex + 1) of \(vantage.spots.count) · " : ""
         return "\(place)\(time)"
     }

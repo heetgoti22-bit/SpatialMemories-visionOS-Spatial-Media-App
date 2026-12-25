@@ -144,7 +144,9 @@ final class VantageStage {
 
     private func build(_ shots: [Shot]) async {
         // Smaller pictures when there are many, to stay within memory.
-        let side: CGFloat = shots.count > 20 ? 1280 : 1792
+        // A headset shows about 34 pixels per degree, so a photo 70 degrees wide needs more than 2400.
+        // Each step keeps all of a place's textures together below about 700 MB.
+        let side: CGFloat = shots.count > 16 ? 2048 : shots.count > 8 ? 3072 : 4032
         var pictures = [Picture?](repeating: nil, count: shots.count)
         do {
             try await forEachShot(shots) { shot in
@@ -402,7 +404,7 @@ final class VantageStage {
     }
 
     private static func label(_ shot: Shot, index: Int, count: Int) -> String {
-        "Photo \(index + 1) of \(count), \(shot.date.formatted(date: .omitted, time: .shortened)), looking \(shot.tag.pose.compassName)"
+        "Photo \(index + 1) of \(count), \(shot.localTime), looking \(shot.tag.pose.compassName)"
     }
 }
 
@@ -534,5 +536,14 @@ private extension CGImage {
         context.clip(to: rect, mask: mask)
         context.draw(self, in: rect)
         return context.makeImage()
+    }
+}
+
+extension Shot {
+    /// The time on the clocks where the photo was taken.
+    var localTime: String {
+        var style = Date.FormatStyle(date: .omitted, time: .shortened)
+        if let zone = tag.utcOffset.flatMap(TimeZone.init(secondsFromGMT:)) { style.timeZone = zone }
+        return date.formatted(style)
     }
 }

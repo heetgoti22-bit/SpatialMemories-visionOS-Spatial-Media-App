@@ -56,6 +56,8 @@ public struct ArcLayout: Sendable {
     /// Eye level; the origin is on the floor.
     public var height: Float = 1.35
     public var spanDegrees: Float = 120
+    /// A few cards stay together in front of the user and do not spread to the edges, where nobody would see them.
+    public var maxStepDegrees: Float = 20
     /// A longer list continues on another row.
     public var maxPerRow = 8
     public var rowSpacing: Float = 0.34
@@ -69,10 +71,10 @@ public struct ArcLayout: Sendable {
         let rows = (count + perRow - 1) / perRow
         // Spread the cards evenly, so the last row is not left with a single card.
         let base = count / rows, extra = count % rows
-        let span = spanDegrees * .pi / 180
         return (0..<rows).flatMap { row -> [CardPose] in
             let inRow = base + (row < extra ? 1 : 0)
             let y = height + (Float(rows - 1) / 2 - Float(row)) * rowSpacing
+            let span = min(spanDegrees, maxStepDegrees * Float(inRow - 1)) * .pi / 180
             return (0..<inRow).map { i in
                 let t: Float = inRow == 1 ? 0.5 : Float(i) / Float(inRow - 1)
                 let angle = -span / 2 + t * span

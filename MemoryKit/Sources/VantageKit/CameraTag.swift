@@ -8,11 +8,14 @@ public struct CameraTag: Sendable, Hashable, Codable {
     public var fieldOfView: FieldOfView
     /// The phone also recorded gravity, so pitch and roll are measured and not assumed level.
     public var hasGravity: Bool
+    /// Seconds from UTC where the photo was taken, so a morning abroad stays a morning.
+    public var utcOffset: Int?
 
-    public init(pose: ViewPose, fieldOfView: FieldOfView, hasGravity: Bool) {
+    public init(pose: ViewPose, fieldOfView: FieldOfView, hasGravity: Bool, utcOffset: Int? = nil) {
         self.pose = pose
         self.fieldOfView = fieldOfView
         self.hasGravity = hasGravity
+        self.utcOffset = utcOffset
     }
 
     /// Reads only the header of the file. `nil` for photos without a compass direction or lens, and for selfies.
@@ -43,7 +46,8 @@ public struct CameraTag: Sendable, Hashable, Codable {
         let gravity = (apple["8"] as? [Any])?.compactMap(Self.number)
         let tilt = gravity.flatMap { $0.count == 3 ? Self.tilt(gravity: SIMD3($0[0], $0[1], $0[2]), orientation: orientation) : nil }
         self.init(pose: ViewPose(heading: Angle.wrapped(heading.radians), pitch: tilt?.pitch ?? 0, roll: tilt?.roll ?? 0),
-                  fieldOfView: view, hasGravity: tilt != nil)
+                  fieldOfView: view, hasGravity: tilt != nil,
+                  utcOffset: (exif[kCGImagePropertyExifOffsetTimeOriginal] as? String).flatMap(Self.seconds(fromOffset:)))
     }
 
     /// Pitch and roll of the back camera. The phone's axes are x right, y to its top and z out of its screen.
@@ -69,6 +73,13 @@ public struct CameraTag: Sendable, Hashable, Codable {
         }
         let right = SIMD2(top.y, -top.x)
         return (asin(min(max(-up.z, -1), 1)), atan2(simd_dot(inScreen, right), simd_dot(inScreen, top)))
+    }
+
+    /// "+02:00" is 7200.
+    static func seconds(fromOffset text: String) -> Int? {
+        let parts = text.split(separator: ":").compactMap { Int($0) }
+        guard parts.count == 2, abs(parts[0]) <= 14, (0..<60).contains(parts[1]) else { return nil }
+        return (abs(parts[0]) * 3600 + parts[1] * 60) * (text.hasPrefix("-") ? -1 : 1)
     }
 
     private static func number(_ value: Any?) -> Double? { (value as? NSNumber)?.doubleValue }

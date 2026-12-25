@@ -57,7 +57,7 @@ actor SpotIndexer {
             views.append(.init(tag: shot.tag, picture: picture))
             used.append(shot.id)
         }
-        let matched = await Aligner().align(views).matched
+        let matched = await Aligner(polishRounds: 0).align(views).matched
         let result = Set(zip(used, matched).filter(\.1).map(\.0))
         // Photos that could not be loaded now may be there next time.
         if used.count == ids.count { checked[ids] = result }
