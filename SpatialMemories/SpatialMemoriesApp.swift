@@ -27,6 +27,8 @@ struct SpatialMemoriesApp: App {
             MemoriesSpaceView(model: model)
                 .environment(model)
         }
-        .immersionStyle(selection: .constant(model.isStanding ? .full : .mixed), in: .mixed, .full)
+        // Never switched to full: a style that changes while the space is opening can leave it black.
+        // A place from the photos has its own surroundings, which cover the room.
+        .immersionStyle(selection: .constant(.mixed), in: .mixed)
     }
 }

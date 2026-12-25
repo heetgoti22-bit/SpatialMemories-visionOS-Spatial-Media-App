@@ -70,7 +70,6 @@ struct MemoriesSpaceView: View {
             model.focusedEventID = nil
             model.requestedPhotoID = nil
             model.isStandingRequested = false
-            model.isStanding = false
             if !model.isMainWindowOpen { openWindow(id: "main") }
         }
         .onChange(of: model.events) { controller.sync() }

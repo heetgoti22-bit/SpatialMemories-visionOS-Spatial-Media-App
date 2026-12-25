@@ -33,8 +33,6 @@ final class AppModel {
     var requestedPhotoID: PhotoItem.ID?
     /// The space should go straight to the event's first spot.
     var isStandingRequested = false
-    /// The space replaces the room with a place from the photos.
-    var isStanding = false
 
     var layoutStyle = LayoutStyle(rawValue: UserDefaults.standard.string(forKey: "layoutStyle") ?? "") ?? .arc {
         didSet { UserDefaults.standard.set(layoutStyle.rawValue, forKey: "layoutStyle") }

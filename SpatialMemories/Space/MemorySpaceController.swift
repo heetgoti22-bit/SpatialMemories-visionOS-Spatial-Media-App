@@ -198,14 +198,12 @@ final class MemorySpaceController {
         closeItem()
         vantage.reduceMotion = reduceMotion
         vantage.open(spots, eyeHeight: eyeHeight)
-        model.isStanding = true
         updateVisibility()
     }
 
     func leaveSpot() {
         guard vantage.isOpen else { return }
         vantage.close()
-        model.isStanding = false
         updateVisibility()
     }
 
