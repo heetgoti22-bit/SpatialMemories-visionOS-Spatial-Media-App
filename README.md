@@ -10,9 +10,10 @@ It groups photos and videos on the device, places them around you, plays 2D and 
 gives flat photos depth, shows 3D scans, and pins memories to real walls and tables.
 Where you stood and looked around, it rebuilds the place around you from your ordinary photos.
 
-![An event opened in the space, with its photos in an arc](docs/images/arc.jpg)
+[![A photo library becomes the lake where the photos were taken, and the view turns around it](docs/images/stand-there-again.gif)](docs/video/stand-there-again.mp4)
 
-_The pictures in these screenshots are generated test images in the visionOS simulator._
+_[Watch the 38-second demo](docs/video/stand-there-again.mp4). It was recorded in the visionOS simulator with generated photos,
+like every picture on this page._
 
 ## Stand there again
 
@@ -57,6 +58,8 @@ first: it offers a place only when its photos really fit together, and leaves ou
 |---|---|
 | ![A photo open in the space](docs/images/photo-depth.jpg) | ![A video playing with its controls](docs/images/video.jpg) |
 
+![An event opened in the space, with its photos in an arc](docs/images/arc.jpg)
+
 ## Status
 
 | Area | State |
@@ -64,7 +67,7 @@ first: it offers a place only when its photos really fit together, and leaves ou
 | Build | Builds with Xcode 26.6 for the device and the simulator |
 | Tests | 98 MemoryKit tests pass on macOS, covering 99.6% of the package's lines |
 | Simulator | Browsing, filters, layouts, depth, video and 3D objects have been run in the visionOS 26.5 simulator |
-| Stand there again | Run in the visionOS 26.5 simulator with a real photo library, except stepping to the next spot. The alignment is tested on macOS |
+| Stand there again | Run in the visionOS 26.5 simulator with a real photo library. Stepping between spots was run with generated photos. The alignment is tested on macOS |
 | Vision Pro | Not run yet. Pinning, hand tracking and spatial video need the headset |
 | Performance and user study | Not measured yet, so no numbers are claimed |
 
