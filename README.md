@@ -12,7 +12,8 @@ Where you stood and looked around, it rebuilds the place around you from your or
 
 [![Photos fly out into a living room and become the square in Ulm where they were taken](docs/images/stand-there-again.gif)](docs/video/stand-there-again.mp4)
 
-_[Watch the demo](docs/video/stand-there-again.mp4), 79 seconds with sound. It was filmed in the visionOS simulator in slow motion and is
+_[Watch the demo](docs/video/stand-there-again.mp4), 79 seconds with sound, or
+[download it in 1080p](docs/video/stand-there-again-1080p.mp4?raw=true). It was filmed in the visionOS simulator in slow motion and is
 shown at normal speed, because the simulator's recorder drops frames. Waiting times are shortened. A script opened the scenes, turned the view
 and moved the objects. The photos are real, but those of places were cut out of 360° photographs and their compass directions are simulated.
 [More about them](#optional-demo-photos). Pinning, hand tracking and spatial video are not shown, because they need a headset._
