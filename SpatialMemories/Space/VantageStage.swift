@@ -58,12 +58,28 @@ final class VantageStage {
     @ObservationIgnored private let sunMarker = Entity()
     @ObservationIgnored private var dome: ModelEntity?
     @ObservationIgnored private var photos: [ModelEntity?] = []
+    /// Which photo is drawn over which. Higher is in front.
+    @ObservationIgnored private var orders: [Int32] = []
+    /// Darkens everything behind the selected photo.
+    @ObservationIgnored private lazy var shade: ModelEntity = {
+        var material = UnlitMaterial(color: .black)
+        material.blending = .transparent(opacity: .init(floatLiteral: 1))
+        let shade = ModelEntity(mesh: Self.domeMesh, materials: [material])
+        shade.scale = SIMD3(repeating: Self.shadeRadius / Self.domeRadius)
+        shade.components.set(ModelSortGroupComponent(group: Self.sortGroup, order: 999))
+        shade.components.set(OpacityComponent(opacity: 0))
+        shade.isEnabled = false
+        world.addChild(shade)
+        return shade
+    }()
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var replayTask: Task<Void, Never>?
 
     /// Far enough for both eyes to see the photos as distant, as the place itself was.
     private static let radius: Float = 10
     private static let domeRadius: Float = 30
+    /// Between the selected photo and the others.
+    private static let shadeRadius: Float = 9
 
     init() {
         root.name = "vantage"
@@ -103,6 +119,7 @@ final class VantageStage {
         let shots = spots[index].shots
         poses = Array(repeating: nil, count: shots.count)
         photos = Array(repeating: nil, count: shots.count)
+        orders = shots.indices.map { Int32($0 + 1) }
         // Start with the first photo ahead: that is what made the user stop here.
         face(shots[0].tag.pose.heading, animated: false)
         compass.components.set(OpacityComponent(opacity: 0))
@@ -114,7 +131,10 @@ final class VantageStage {
         dome?.removeFromParent()
         dome = nil
         photos = []
+        orders = []
         poses = []
+        shade.isEnabled = false
+        shade.components.set(OpacityComponent(opacity: 0))
         selection = nil
         shownCount = 0
         matchedCount = 0
@@ -149,6 +169,11 @@ final class VantageStage {
             guard let photo = photos[index] else { continue }
             move(photo, to: Self.transform(result.poses[offset], index: index), duration: 1.6)
             setGain(result.gains[offset], of: photo)
+            // Photos that fit nowhere stay where the compass put them, behind the ones that do.
+            if !result.matched[offset] {
+                orders[index] = Int32(index + 1 - shots.count)
+                setOrder(orders[index], of: photo)
+            }
         }
         let map = await Self.surroundings(views, result)
         guard !Task.isCancelled else { return }
@@ -207,7 +232,7 @@ final class VantageStage {
         let photo = ModelEntity(mesh: mesh, materials: [material])
         photo.components.set(ShotComponent(index: index))
         // See-through surfaces have to be told which one is in front.
-        photo.components.set(ModelSortGroupComponent(group: Self.sortGroup, order: Int32(index + 1)))
+        setOrder(orders[index], of: photo)
         photo.components.set(InputTargetComponent())
         let half = SIMD2<Float>(view.tangents) * Self.radius
         photo.components.set(CollisionComponent(shapes: [.generateBox(width: half.x * 2, height: half.y * 2, depth: 0.02)]))
@@ -233,13 +258,17 @@ final class VantageStage {
     }
 
     /// Later photos hang a little closer, so two never share the same surface.
-    private static func transform(_ pose: ViewPose, index: Int) -> Transform {
-        let scale = 1 - Float(index) * 0.002
+    private static func transform(_ pose: ViewPose, index: Int, closeness: Float = 1) -> Transform {
+        let scale = (1 - Float(index) * 0.002) * closeness
         return Transform(scale: SIMD3(repeating: scale), rotation: simd_quatf(vector: SIMD4<Float>(pose.rotation.vector)),
                          translation: SIMD3<Float>(pose.forward) * radius * scale)
     }
 
     private static let sortGroup = ModelSortGroup(depthPass: nil)
+
+    private func setOrder(_ order: Int32, of photo: ModelEntity) {
+        photo.components.set(ModelSortGroupComponent(group: Self.sortGroup, order: order))
+    }
 
     private func setGain(_ gain: SIMD3<Float>, of photo: ModelEntity) {
         guard var material = photo.model?.materials.first as? UnlitMaterial else { return }
@@ -251,7 +280,7 @@ final class VantageStage {
         guard let image, let texture = try? await TextureResource(image: image, options: .init(semantic: .color)),
               !Task.isCancelled else { return }
         let dome = ModelEntity(mesh: Self.domeMesh, materials: [CardFactory.photoMaterial(texture)])
-        dome.components.set(ModelSortGroupComponent(group: Self.sortGroup, order: 0))
+        dome.components.set(ModelSortGroupComponent(group: Self.sortGroup, order: -1000))
         dome.components.set(OpacityComponent(opacity: 0))
         world.addChild(dome)
         dome.fade(to: 1, duration: 1.4)
@@ -305,7 +334,7 @@ final class VantageStage {
     func setShownCount(_ count: Int) {
         guard phase == .standing else { return }
         shownCount = min(max(count, 1), photos.count)
-        selection = nil
+        select(nil)
         updateOpacity()
         updateSun()
     }
@@ -329,16 +358,32 @@ final class VantageStage {
 
     func toggleSelection(of entity: Entity) {
         guard phase == .standing, let index = entity.components[ShotComponent.self]?.index else { return }
-        selection = selection == index ? nil : index
-        updateOpacity()
+        select(selection == index ? nil : index)
         updateSun()
+    }
+
+    /// Brings one photo in front of the others and darkens the rest.
+    private func select(_ index: Int?) {
+        guard index != selection else { return }
+        if let selection { place(selection, isSelected: false) }
+        if let index { place(index, isSelected: true) }
+        selection = index
+        shade.isEnabled = true
+        shade.fade(to: index == nil ? 0 : 0.62, duration: 0.35)
+    }
+
+    /// Coming closer keeps a photo the same size in the view, since it grows out from the user's eyes. It also gets taps first.
+    private func place(_ index: Int, isSelected: Bool) {
+        guard let photo = photos[index], let pose = poses[index] else { return }
+        setOrder(isSelected ? 1000 : orders[index], of: photo)
+        move(photo, to: Self.transform(pose, index: index, closeness: isSelected ? 0.85 : 1), duration: 0.2)
     }
 
     private func updateOpacity() {
         for (index, photo) in photos.enumerated() {
             guard let photo else { continue }
             let isShown = index < shownCount
-            let target: Float = !isShown ? 0 : selection == nil || selection == index ? 1 : 0.18
+            let target: Float = isShown ? 1 : 0
             // Hidden photos must not catch taps meant for the ones behind them.
             if isShown { photo.components.set(InputTargetComponent()) } else { photo.components.remove(InputTargetComponent.self) }
             let now = photo.components[OpacityComponent.self]?.opacity ?? 1
@@ -370,22 +415,26 @@ private enum CompassRing {
     private static let height: Float = -2.1
 
     static func build(in parent: Entity, sun: Entity) {
-        let white = UnlitMaterial(color: .white)
-        let short = MeshResource.generateBox(width: 0.012, height: 0.05, depth: 0.012)
-        let long = MeshResource.generateBox(width: 0.018, height: 0.12, depth: 0.018)
+        let faint = UnlitMaterial(color: .white.withAlphaComponent(0.55))
+        let line = ModelEntity(mesh: ringMesh(inner: radius - 0.012, outer: radius + 0.012), materials: [faint])
+        line.orientation = simd_quatf(angle: -.pi / 2, axis: [1, 0, 0])
+        line.position.y = height
+        parent.addChild(line)
         for degrees in stride(from: 0, to: 360, by: 10) where degrees % 90 != 0 {
-            let tick = ModelEntity(mesh: degrees % 30 == 0 ? long : short, materials: [white])
+            let length: Float = degrees % 30 == 0 ? 0.34 : 0.16
+            let tick = ModelEntity(mesh: .generateBox(width: 0.014, height: 0.004, depth: length), materials: [faint])
             place(tick, heading: Double(degrees).radians)
             parent.addChild(tick)
         }
         for (name, degrees) in [("N", 0.0), ("E", 90), ("S", 180), ("W", 270)] {
             let letter = text(name, size: 0.34, colour: name == "N" ? .systemOrange : .white)
             place(letter, heading: degrees.radians)
+            letter.position.y += 0.22
             parent.addChild(letter)
         }
-        let ring = ModelEntity(mesh: ringMesh(inner: 0.42, outer: 0.455), materials: [UnlitMaterial(color: .systemYellow)])
-        let caption = text("Sun", size: 0.17, colour: .systemYellow)
-        caption.position.y = -0.68
+        let ring = ModelEntity(mesh: ringMesh(inner: 0.2, outer: 0.215), materials: [UnlitMaterial(color: .systemYellow)])
+        let caption = text("Sun", size: 0.13, colour: .systemYellow)
+        caption.position.y = -0.36
         sun.addChild(ring)
         sun.addChild(caption)
         sun.isEnabled = false
@@ -408,7 +457,7 @@ private enum CompassRing {
     }
 
     private static func ringMesh(inner: Float, outer: Float) -> MeshResource {
-        let steps = 72
+        let steps = 180
         var descriptor = MeshDescriptor(name: "ring")
         descriptor.positions = MeshBuffer((0...steps).flatMap { step -> [SIMD3<Float>] in
             let angle = Float(step) / Float(steps) * 2 * .pi

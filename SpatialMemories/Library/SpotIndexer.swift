@@ -10,6 +10,8 @@ actor SpotIndexer {
     }
 
     private var cache: [String: Entry]?
+    /// Spots already checked, by the photos they were made of. Holds the photos that matched.
+    private var checked: [[String]: Set<String>] = [:]
 
     func spots(in events: [MemoryEvent]) async -> [MemoryEvent.ID: [Spot]] {
         var cache = cache ?? Self.load()
@@ -35,10 +37,31 @@ actor SpotIndexer {
                     Shot(id: item.id, date: item.date, latitude: item.latitude, longitude: item.longitude, tag: $0)
                 }
             }
-            let spots = SpotFinder().spots(in: shots)
+            var spots: [Spot] = []
+            for spot in SpotFinder().spots(in: shots) {
+                if let spot = await confirm(spot) { spots.append(spot) }
+            }
             if !spots.isEmpty { result[event.id] = spots }
         }
         return result
+    }
+
+    /// A direction alone is a promise the photos may not keep, so a place is only offered when its photos really fit together.
+    private func confirm(_ spot: Spot) async -> Spot? {
+        let ids = spot.shots.map(\.id)
+        if let known = checked[ids] { return SpotFinder().confirmed(spot, matched: ids.map(known.contains)) }
+        var views: [Aligner.View] = [], used: [String] = []
+        for shot in spot.shots {
+            guard let image = await PhotoLoader.image(id: shot.id, side: PhotoLoader.thumbnailSide, mode: .aspectFit),
+                  let picture = Picture(image) else { continue }
+            views.append(.init(tag: shot.tag, picture: picture))
+            used.append(shot.id)
+        }
+        let matched = await Aligner().align(views).matched
+        let result = Set(zip(used, matched).filter(\.1).map(\.0))
+        // Photos that could not be loaded now may be there next time.
+        if used.count == ids.count { checked[ids] = result }
+        return SpotFinder().confirmed(spot, matched: ids.map(result.contains))
     }
 
     /// Phones only save a compass direction together with a place.

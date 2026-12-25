@@ -37,6 +37,23 @@ struct SpotFinderTests {
         #expect(SpotFinder().spots(in: []).isEmpty)
     }
 
+    @Test func photosOfThingsBelowAreNotPartOfThePlace() {
+        let pages = (0..<5).map { i in
+            var page = shot("p\(i)", heading: Double(i) * 60)
+            page.tag.pose.pitch = -70.0.radians
+            return page
+        }
+        #expect(SpotFinder().spots(in: pages).isEmpty)
+    }
+
+    @Test func keepsOnlyPhotosThatMatch() throws {
+        let spot = try #require(SpotFinder().spots(in: (0..<5).map { shot("\($0)", heading: Double($0) * 40) }).first)
+        let rest = SpotFinder().confirmed(spot, matched: [false, true, true, false, true])
+        #expect(rest?.shots.map(\.id) == ["1", "2", "4"])
+        #expect(SpotFinder().confirmed(spot, matched: [true, true, false, false, false]) == nil)
+        #expect(SpotFinder().confirmed(spot, matched: [false, false, false, false, false]) == nil)
+    }
+
     @Test func keepsMemoryInCheck() {
         let shots = (0..<90).map { shot("\($0)", minute: Double($0) / 60, heading: Double($0) * 4) }
         #expect(SpotFinder().spots(in: shots).first?.shots.count == 40)

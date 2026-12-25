@@ -7,6 +7,11 @@ struct SpacePanel: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismissImmersiveSpace) private var dismissImmersiveSpace
 
+    private var canStandThere: Bool {
+        guard !controller.vantage.isOpen, !controller.isItemOpen, let id = model.focusedEventID else { return false }
+        return model.spots[id] != nil
+    }
+
     var body: some View {
         @Bindable var model = model
         VStack(spacing: 16) {
@@ -19,6 +24,12 @@ struct SpacePanel: View {
             }
             if controller.vantage.isOpen { VantagePanel(vantage: controller.vantage) }
             if controller.isVideoOpen { PlayerControlsView(videos: controller.videos) }
+            // On a row of its own: next to the others it would squeeze their labels.
+            if canStandThere {
+                Button("Stand there again", systemImage: "figure.stand") { controller.standInSpot() }
+                    .tint(.orange)
+                    .buttonStyle(.borderedProminent)
+            }
             HStack(spacing: 12) {
                 if controller.vantage.isOpen {
                     Button("Back to the event", systemImage: "chevron.backward") { controller.leaveSpot() }
@@ -27,12 +38,7 @@ struct SpacePanel: View {
                 } else {
                     if let event = model.event(id: model.focusedEventID) {
                         Button("All events", systemImage: "chevron.backward") { controller.showAllEvents() }
-                        Text(event.title).font(.headline).lineLimit(1)
-                        if model.spots[event.id] != nil {
-                            Button("Stand there again", systemImage: "figure.stand") { controller.standInSpot() }
-                                .tint(.orange)
-                                .buttonStyle(.borderedProminent)
-                        }
+                        Text(event.title).font(.headline).lineLimit(1).frame(maxWidth: 240)
                     }
                     if model.layoutStyle == .stack {
                         Button("Previous memory", systemImage: "arrow.left") { controller.flipStack(by: -1) }
@@ -57,6 +63,7 @@ struct SpacePanel: View {
                 }
                 Button("Leave", systemImage: "xmark") { Task { await dismissImmersiveSpace() } }
             }
+            .fixedSize()
         }
         .padding(20)
         .frame(maxWidth: 760)

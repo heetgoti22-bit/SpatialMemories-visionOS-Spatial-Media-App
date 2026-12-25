@@ -44,6 +44,8 @@ final class MemorySpaceController {
     @ObservationIgnored private var stackFront = 0
     /// Everything is placed relative to this, so it suits sitting and standing.
     @ObservationIgnored private var eyeHeight: Float = 1.4
+    /// A card that has only just appeared ignores an animated move, so the first correction is made at once.
+    @ObservationIgnored private var movesAtOnce = false
     @ObservationIgnored private var shownList: String?
     @ObservationIgnored private var draggedCard: Entity?
     @ObservationIgnored private var dragOffset = SIMD3<Float>.zero
@@ -106,7 +108,9 @@ final class MemorySpaceController {
                 eyeHeight = min(max(height, 0.8), 2)
                 placeFurniture()
                 vantage.setEyeHeight(eyeHeight)
+                movesAtOnce = true
                 sync()
+                movesAtOnce = false
                 return
             }
             guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
@@ -242,7 +246,7 @@ final class MemorySpaceController {
 
     private func move(_ card: Entity, to transform: Transform) {
         guard card.transform != transform else { return }
-        if reduceMotion {
+        if reduceMotion || movesAtOnce {
             card.transform = transform
         } else {
             card.move(to: transform, relativeTo: card.parent, duration: 0.35, timingFunction: .easeInOut)

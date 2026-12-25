@@ -34,7 +34,8 @@ fell from 7.7° to 0.5°, and 86% of photos ended up within 1.5° of their true 
 been measured on real photos yet. [How this was measured](docs/measurements.md#lining-up-photos).
 
 It works for photos that kept their compass direction and location. Edited copies usually do; screenshots and photos
-from messaging apps usually do not. Photos of things close by line up less well than views.
+from messaging apps usually do not. Photos of things close by line up less well than views. The app checks the match
+first: it offers a place only when its photos really fit together, and leaves out the ones that do not.
 
 ## Features
 
@@ -61,9 +62,9 @@ from messaging apps usually do not. Photos of things close by line up less well 
 | Area | State |
 |---|---|
 | Build | Builds with Xcode 26.6 for the device and the simulator |
-| Tests | 96 MemoryKit tests pass on macOS, covering 99.6% of the package's lines |
+| Tests | 98 MemoryKit tests pass on macOS, covering 99.6% of the package's lines |
 | Simulator | Browsing, filters, layouts, depth, video and 3D objects have been run in the visionOS 26.5 simulator |
-| Stand there again | Builds. The alignment is tested on macOS; the immersive view has not been run yet |
+| Stand there again | Run in the visionOS 26.5 simulator with a real photo library, except stepping to the next spot. The alignment is tested on macOS |
 | Vision Pro | Not run yet. Pinning, hand tracking and spatial video need the headset |
 | Performance and user study | Not measured yet, so no numbers are claimed |
 
@@ -173,7 +174,7 @@ swift run -c release DemoScene event ./lake
 1. Allow access to your photos. They appear grouped by event.
 2. Click **Videos** or **Spatial** to filter them.
 3. Click **Open in space** to stand inside an event, or click one photo or video to open it directly.
-4. Click **Stand there again** on an event to stand where its photos were taken. The button appears only when an event has suitable photos.
+4. Click **Stand there again** on an event to stand where its photos were taken. The button appears only when an event has suitable photos, and the filter of the same name lists those events.
 5. Use the panel in front of you to change the layout, control a video or go back.
 6. On a headset, drag a memory to a wall or table to pin it.
 7. Click **Leave** to return to the window.

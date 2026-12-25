@@ -31,8 +31,13 @@ struct ContentView: View {
                             ProgressView("Grouping your photos", value: progress).frame(width: 220)
                         }
                         ForEach(MediaFilter.allCases) { filter in
-                            Toggle(title(of: filter), isOn: Binding { model.filter == filter } set: { _ in model.filter = filter })
+                            Toggle(title(of: filter), isOn: Binding { model.filter == filter && !model.showsOnlyPlaces } set: { _ in model.filter = filter })
                                 .toggleStyle(.button)
+                        }
+                        if !model.spots.isEmpty {
+                            Toggle("Stand there again (\(model.spots.count))", systemImage: "figure.stand", isOn: $model.showsOnlyPlaces)
+                                .toggleStyle(.button)
+                                .labelStyle(.titleAndIcon)
                         }
                     }
                 }
@@ -65,7 +70,8 @@ struct ContentView: View {
                 }
             }
         case .ready:
-            let events = model.filter.apply(to: model.events)
+            let events = model.showsOnlyPlaces ? model.events.filter { model.spots[$0.id] != nil }
+                : model.filter.apply(to: model.events)
             if events.isEmpty {
                 emptyLibrary
             } else if model.usesUIKitGrid {

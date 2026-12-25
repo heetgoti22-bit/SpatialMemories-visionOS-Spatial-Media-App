@@ -24,7 +24,9 @@ final class AppModel {
     var isImmersiveSpaceOpen = false
     /// The browsing window hides while the space is open, so it never covers the memories.
     var isMainWindowOpen = false
-    var filter = MediaFilter.all
+    var filter = MediaFilter.all { didSet { showsOnlyPlaces = false } }
+    /// Shows the events with a place to stand in, instead of a kind of media.
+    var showsOnlyPlaces = false
     /// The event shown in the space; `nil` shows all events.
     var focusedEventID: MemoryEvent.ID?
     /// A photo or video the space should open right away.

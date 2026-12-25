@@ -54,6 +54,8 @@ public struct SpotFinder: Sendable {
     public var minPhotos = 3
     /// Below this the photos all look the same way, and there is nothing to turn towards.
     public var minCoverage = 0.22
+    /// Photos looking down more steeply than this show a page or a plate, not the place.
+    public var lowestPitch = -40.0.radians
     /// Every photo is a texture in memory.
     public var maxPhotos = 40
 
@@ -61,7 +63,7 @@ public struct SpotFinder: Sendable {
 
     public func spots(in shots: [Shot]) -> [Spot] {
         var groups: [[Shot]] = []
-        for shot in shots.sorted(by: { ($0.date, $0.id) < ($1.date, $1.id) }) {
+        for shot in shots.sorted(by: { ($0.date, $0.id) < ($1.date, $1.id) }) where shot.tag.pose.pitch >= lowestPitch {
             if let last = groups.last?.last, let first = groups.last?.first,
                shot.date.timeIntervalSince(last.date) <= maxGap,
                // Measured from the first photo, or a slow walk would never end the group.
@@ -71,8 +73,20 @@ public struct SpotFinder: Sendable {
                 groups.append([shot])
             }
         }
-        return groups.map { Spot(shots: thinned($0)) }
-            .filter { $0.shots.count >= minPhotos && $0.coverage >= minCoverage }
+        return groups.map { Spot(shots: thinned($0)) }.filter(isWorthStandingIn)
+    }
+
+    /// The spot with only the photos that matched another one, or `nil` when too little is left of it.
+    ///
+    /// Two photos taken a few steps apart can carry the same place and time and still show different rooms.
+    public func confirmed(_ spot: Spot, matched: [Bool]) -> Spot? {
+        let shots = zip(spot.shots, matched).filter(\.1).map(\.0)
+        let rest = Spot(shots: shots)
+        return isWorthStandingIn(rest) ? rest : nil
+    }
+
+    private func isWorthStandingIn(_ spot: Spot) -> Bool {
+        spot.shots.count >= minPhotos && spot.coverage >= minCoverage
     }
 
     /// Drops photos that show almost the same view, as bursts do, then keeps an even selection.
