@@ -10,10 +10,12 @@ It groups photos and videos on the device, places them around you, plays 2D and 
 gives flat photos depth, shows 3D scans, and pins memories to real walls and tables.
 Where you stood and looked around, it rebuilds the place around you from your ordinary photos.
 
-[![A photo library becomes the square in Ulm where the photos were taken, then a bridge in Venice](docs/images/stand-there-again.gif)](docs/video/stand-there-again.mp4)
+[![Photos fly out into a living room and become the square in Ulm where they were taken](docs/images/stand-there-again.gif)](docs/video/stand-there-again.mp4)
 
-_[Watch the 57-second demo](docs/video/stand-there-again.mp4), recorded in the visionOS simulator. The photos are real, but
-they were cut out of 360° photographs and their compass directions are simulated. [More about them](#optional-demo-photos)._
+_[Watch the demo](docs/video/stand-there-again.mp4), 79 seconds with sound. It was filmed in the visionOS simulator in slow motion and is
+shown at normal speed, because the simulator's recorder drops frames. Waiting times are shortened. A script opened the scenes, turned the view
+and moved the objects. The photos are real, but those of places were cut out of 360° photographs and their compass directions are simulated.
+[More about them](#optional-demo-photos). Pinning, hand tracking and spatial video are not shown, because they need a headset._
 
 ## Stand there again
 
@@ -43,6 +45,7 @@ first: it offers a place only when its photos really fit together, and leaves ou
 
 - **Automatic events.** Photos are grouped by time, place and visual similarity, with titles such as "Paris, May 30, 2026".
 - **Three layouts.** An arc around you, a timeline on the wall, or a stack to flip through.
+- **A darker room.** The room dims while one photo or video is open, like a cinema.
 - **Depth for flat photos.** Depth Anything V2 Small runs on device through Core ML, and a Metal compute shader turns its output into a 3D surface.
 - **2D and spatial video.** An event's first two videos are prepared in advance and up to three players stay ready, with scrubbing previews and playback controls.
 - **3D scans.** Add a USDZ model to an event and it stands next to the photos. A command-line Object Capture tool makes the models.
@@ -61,7 +64,7 @@ first: it offers a place only when its photos really fit together, and leaves ou
 
 ![A 3D scan of a skull in the space, with the photos it was made from in an arc](docs/images/scan.jpg)
 
-_The wall, stack and depth pictures show generated photos. The others show real ones, listed under [Credits](#credits)._
+_All of these show real photos, listed under [Credits](#credits)._
 
 ## Status
 
@@ -221,7 +224,14 @@ The pictures and the demo use these works:
   Ordinary photos were cut out of them.
 - The skull: [Photogrammetry Test Set: Skull - Turntable - Strong Lights - White Background - Dotted](https://github.com/AlansCodeLog/photogrammetry-test-sets)
   by [alansartlog](https://alansartlog.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The 3D model was made from its photos with `PhotogrammetryCLI`.
-- The eagle video: NASA, shortened and cropped.
+- Birds in Florida: [NASA/Glenn Benson](https://images.nasa.gov/details/KSC-20190925-PH-GEB01_0006), made smaller.
+- The launch photos in the library: [NASA/Kim Shiflett](https://images.nasa.gov/details/KSC-20180206-PH_KLS02_0183), made smaller.
+- The launch video: [NASA/Cory S Huston](https://images.nasa.gov/details/KSC-20260830-MH-CSH01-0001-Roman_Space_Telescope_Launch_High_Speed_Footage), shortened and cropped.
+  An approximate location was added to the NASA photos and the video, so that the app could name the place.
+- Eagles in the library: NASA, shortened and cropped.
+- The music was written for this demo, as code.
+
+NASA does not endorse this app.
 
 ## License
 

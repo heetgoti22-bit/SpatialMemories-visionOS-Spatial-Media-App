@@ -73,6 +73,7 @@ struct MemoriesSpaceView: View {
             if !model.isMainWindowOpen { openWindow(id: "main") }
         }
         .onChange(of: model.events) { controller.sync() }
+        .onChange(of: model.spots.mapValues(\.count)) { controller.sync() }
         .onChange(of: model.focusedEventID) { controller.sync() }
         .onChange(of: model.requestedPhotoID) { controller.sync() }
         .onChange(of: model.isStandingRequested) { controller.sync() }

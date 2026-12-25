@@ -62,6 +62,11 @@ final class AppModel {
         return events.first { $0.id == id }
     }
 
+    /// A place shows the first photo taken there, because later ones often look at the ground or the sky.
+    func coverID(of event: MemoryEvent) -> PhotoItem.ID {
+        spots[event.id]?.first?.shots.first?.id ?? event.keyItemID
+    }
+
     func event(containing photoID: String) -> MemoryEvent? {
         events.first { event in event.items.contains { $0.id == photoID } }
     }

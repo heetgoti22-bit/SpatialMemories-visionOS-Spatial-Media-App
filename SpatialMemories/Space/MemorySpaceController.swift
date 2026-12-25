@@ -38,9 +38,12 @@ final class MemorySpaceController {
     @ObservationIgnored private let cardsRoot = Entity()
     @ObservationIgnored private let pinsRoot = Entity()
     @ObservationIgnored private let objectsRoot = Entity()
+    /// Darkens the room while one photo or video is open, like a cinema.
+    @ObservationIgnored private let backdrop = Entity()
     @ObservationIgnored private var cards: [String: ModelEntity] = [:]
     @ObservationIgnored private var pinnedCards: [UUID: ModelEntity] = [:]
     @ObservationIgnored private var pins = PinStore.load(from: AppFiles.pins)
+    @ObservationIgnored private var isRoomDark = false
     @ObservationIgnored private var stackFront = 0
     /// Everything is placed relative to this, so it suits sitting and standing.
     @ObservationIgnored private var eyeHeight: Float = 1.4
@@ -59,6 +62,7 @@ final class MemorySpaceController {
         self.model = model
         root.name = "memoriesRoot"
         for child in [cardsRoot, pinsRoot, objectsRoot, stage, vantage.root, controlsAnchor, wristAnchor] { root.addChild(child) }
+        addBackdrop()
         placeFurniture()
         // Tilted up towards the eyes, like a desk.
         controlsAnchor.orientation = simd_quatf(angle: -.pi / 9, axis: [1, 0, 0])
@@ -142,8 +146,8 @@ final class MemorySpaceController {
                              isVideo: item.isVideo)
             }
         }
-        return model.events.filter { !pinned.contains($0.keyItemID) }.map { event in
-            Entry(key: event.id.uuidString, role: .event, photoID: event.keyItemID, label: event.spokenLabel, isVideo: false)
+        return model.events.filter { !pinned.contains(model.coverID(of: $0)) }.map { event in
+            Entry(key: event.id.uuidString, role: .event, photoID: model.coverID(of: event), label: event.spokenLabel, isVideo: false)
         }
     }
 
@@ -189,6 +193,24 @@ final class MemorySpaceController {
     private func updateVisibility() {
         cardsRoot.isEnabled = !isItemOpen && !vantage.isOpen
         for entity in [pinsRoot, objectsRoot] { entity.isEnabled = !vantage.isOpen }
+        darkenRoom(isItemOpen)
+    }
+
+    private func addBackdrop() {
+        var material = UnlitMaterial(color: .black)
+        material.blending = .transparent(opacity: .init(floatLiteral: 1))
+        material.faceCulling = .front // Seen from inside.
+        backdrop.components.set(ModelComponent(mesh: .generateSphere(radius: 20), materials: [material]))
+        backdrop.components.set(OpacityComponent(opacity: 0))
+        backdrop.isEnabled = false
+        root.addChild(backdrop)
+    }
+
+    private func darkenRoom(_ isDark: Bool) {
+        guard isDark != isRoomDark else { return }
+        isRoomDark = isDark
+        backdrop.isEnabled = true
+        backdrop.fade(to: isDark ? 0.8 : 0, duration: 0.6)
     }
 
     // MARK: Standing where the photos were taken
